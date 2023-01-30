@@ -45,4 +45,14 @@ kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/st
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
 ```
 - Create app from a Git repo ([example](https://github.com/argoproj/argocd-example-apps))
-  * Set current namespace to `argocd`: `kubectl config set-context --current --namespace=argocd
+  * Set current namespace to `argocd`: `kubectl config set-context --current --namespace=argocd`
+  * Create the example guestbook app via CLI: 
+```
+argocd app create guestbook --repo https://github.com/argoproj/argocd-example-apps.git --path guestbook --dest-server https://kubernetes.default.svc --dest-namespace default
+```
+  * Note: we can also create the app via Argo CD UI
+- Sync (deploy) the app via CLI: `argocd app get guestbook`
+  * App status will initially be `OutOfSync` 
+  * Run `argocd app sync guestbook` to sync (deploy)
+  * Above command retrieves manifests from repo and performs a `kubectl apply` on them
+  * We can now view the guestbook app's resource components, logs, events and health status via the UI
