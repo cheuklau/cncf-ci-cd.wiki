@@ -27,4 +27,45 @@
 
 ## Tutorials
 
+- Goal is to trigger an Argo Workflow using an HTTP Post request
+- Assume we have Argo Workflows installed
+  * Need to listen for Workflow objects created in `argo-events` namespace
+```
+$ kubectl create namespace argo
+$ kubectl apply -n argo -f https://github.com/argoproj/argo-workflows/releases/download/v<<ARGO_WORKFLOWS_VERSION>>/install.yaml
+```
+- Create the eventbus
+```
+$ kubectl create namespace argo-events
+$ kubectl apply -n argo-events -f https://raw.githubusercontent.com/argoproj/argo-events/stable/examples/eventbus/native.yaml
+```
+- Setup event-source for webhooks
+```
+$ kubectl apply -n argo-events -f https://raw.githubusercontent.com/argoproj/argo-events/stable/examples/event-sources/webhook.yaml
+```
+- Above event-source has a single event configuration that runs an HTTP server on port 12000 with endpoint `example`
+- Create service account with RBAC allowing sensor to trigger workflows
+```
+# sensor rbac
+$ kubectl apply -n argo-events -f https://raw.githubusercontent.com/argoproj/argo-events/master/examples/rbac/sensor-rbac.yaml
+# workflow rbac
+$ kubectl apply -n argo-events -f https://raw.githubusercontent.com/argoproj/argo-events/master/examples/rbac/workflow-rbac.yaml
+```
+- Create webhook sensor
+```
+$ kubectl apply -n argo-events -f https://raw.githubusercontent.com/argoproj/argo-events/stable/examples/sensors/webhook.yaml
 
+```
+- Once sensor object is created, sensor controller will create pod and service
+- Expose event-source pod via Ingress or port forward to consume requests over HTTP
+```
+$ kubectl -n argo-events port-forward $(kubectl -n argo-events get pod -l eventsource-name=webhook -o name) 12000:12000 &
+```
+- Use curl to send a post request to above endpoint
+```
+$ curl -d '{"message":"this is my first webhook"}' -H "Content-Type: application/json" -X POST http://localhost:12000/example
+```
+- Verify Argo workflow was triggered
+```
+$ kubectl -n argo-events get workflows | grep "webhook"
+```
